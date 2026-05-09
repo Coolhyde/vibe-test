@@ -24,10 +24,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
 
   const history = [
-    ...session.messages.map((m) => ({
-      role: m.role as "user" | "assistant",
-      content: m.content,
-    })),
+    ...session.messages
+      .filter((m) => m.content.trim() !== "")
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      })),
     { role: "user" as const, content },
   ];
 
@@ -45,6 +47,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
 
   const assistantContent = response.content.find((b) => b.type === "text")?.text ?? "";
+  if (!assistantContent.trim()) {
+    return NextResponse.json({ error: "Empty response from AI" }, { status: 502 });
+  }
 
   const assistantMessage = await prisma.chatMessage.create({
     data: { sessionId, role: "assistant", content: assistantContent },
