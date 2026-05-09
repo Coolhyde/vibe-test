@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Vital {
+  id                 Int      @id @default(autoincrement())
+  recordedAt         DateTime @default(now())
+  weightKg           Float?
+  bpSystolic         Int?
+  bpDiastolic        Int?
+  bloodSugarMgdl     Float?
+  bloodSugarContext  String?
+  heartRateBpm       Int?
+  temperatureC       Float?
+  oxygenSatPct       Int?
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([recordedAt])
+}
+
+model Symptom {
+  id         Int      @id @default(autoincrement())
+  recordedAt DateTime @default(now())
+  name       String
+  severity   Int
+  location   String?
+  duration   String?
+  character  String?
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([recordedAt])
+  @@index([name])
+}
+
+model Medication {
+  id            Int              @id @default(autoincrement())
+  name          String
+  dosage        String
+  frequency     String
+  route         String?
+  prescribedFor String?
+  startDate     DateTime
+  endDate       DateTime?
+  isActive      Boolean          @default(true)
+  notes         String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  doses         MedicationDose[]
+
+  @@index([isActive])
+}
+
+model MedicationDose {
+  id           Int        @id @default(autoincrement())
+  medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  medicationId Int
+  takenAt      DateTime   @default(now())
+  taken        Boolean    @default(true)
+  notes        String?
+  createdAt    DateTime   @default(now())
+
+  @@index([takenAt])
+}
+
+model LifestyleEntry {
+  id                Int      @id @default(autoincrement())
+  date              DateTime
+  sleepHours        Float?
+  sleepQuality      Int?
+  bedtime           String?
+  wakeTime          String?
+  exerciseType      String?
+  exerciseMins      Int?
+  exerciseIntensity Int?
+  waterLiters       Float?
+  mealsCount        Int?
+  dietNotes         String?
+  stressLevel       Int?
+  moodScore         Int?
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([date])
+  @@index([date])
+}
+
+model MedicalReport {
+  id             Int       @id @default(autoincrement())
+  uploadedAt     DateTime  @default(now())
+  fileName       String
+  fileType       String
+  fileBase64     String
+  reportDate     DateTime?
+  reportType     String?
+  rawOcrText     String?
+  structuredJson String?
+  ocrConfidence  String?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model AiAnalysis {
+  id           Int       @id @default(autoincrement())
+  createdAt    DateTime  @default(now())
+  analysisType String
+  periodStart  DateTime?
+  periodEnd    DateTime?
+  inputSummary String
+  resultJson   String
+  modelUsed    String    @default("claude-sonnet-4-6")
+  tokenCount   Int?
+
+  @@index([createdAt])
+  @@index([analysisType])
+}
+
+model ChatSession {
+  id        Int           @id @default(autoincrement())
+  startedAt DateTime      @default(now())
+  title     String?
+  status    String        @default("ongoing")
+  conclusion String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  ChatMessage[]
+
+  @@index([startedAt])
+}
+
+model ChatMessage {
+  id        Int         @id @default(autoincrement())
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId Int
+  role      String
+  content   String
+  createdAt DateTime    @default(now())
+
+  @@index([sessionId])
+}
